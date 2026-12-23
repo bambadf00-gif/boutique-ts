@@ -2,10 +2,17 @@ import "./style.css";
 import { catalogue } from "./catalogue.ts";
 import type { LignePanier, Produit } from "./types.ts";
 import { formatPrix } from "./outils.ts";
-import { nombreArticles, totalPanier, retirerDuPanier } from "./panier.ts";
+import {
+  ajouterAuPanier,
+  nombreArticles,
+  totalPanier,
+  retirerDuPanier,
+} from "./panier.ts";
 
 console.log(catalogue);
 
+// recuperation securisee des elements du dom :
+// leve une erreur explicite si un selecteur est absnet de index.html.
 function trouver<T extends HTMLElement>(selecteur: string): T {
   const element = document.querySelector<T>(selecteur);
   if (!element) {
@@ -30,6 +37,9 @@ console.log(
   filtreCategorie,
 );
 
+// affichage du catalogue :
+// contruction des cartes produits, filtrage (categorie + recherche)
+// et mise a jour de la grille dans le dom.
 function creerCarte(produit: Produit): HTMLElement {
   const carte = document.createElement("article");
   carte.className = "carte";
@@ -48,6 +58,11 @@ function creerCarte(produit: Produit): HTMLElement {
   if (produit.stock <= 0) {
     btn.textContent = "Épuisé";
     btn.disabled = true;
+  } else {
+    btn.addEventListener("click", () => {
+      panier = ajouterAuPanier(panier, produit);
+      afficherPanier();
+    });
   }
 
   carte.appendChild(titre);
@@ -56,10 +71,34 @@ function creerCarte(produit: Produit): HTMLElement {
   return carte;
 }
 
-function afficherCatalogue(): void {
-  zoneCatalogue.replaceChildren(...catalogue.map(creerCarte));
+function produitsAffiches(): Produit[] {
+  const categorieChoisie = filtreCategorie.value;
+  const recherche = champRecherche.value.trim().toLowerCase();
+
+  return catalogue.filter((produit) => {
+    const okCategorie =
+      categorieChoisie === "toutes" || produit.categorie === categorieChoisie;
+    const okRecherche = produit.nom.toLowerCase().includes(recherche);
+    return okCategorie && okRecherche;
+  });
 }
 
+function afficherCatalogue(): void {
+  const produits = produitsAffiches();
+
+  if (produits.length === 0) {
+    const message = document.createElement("p");
+    message.className = "vide";
+    message.textContent = "Aucun produit ne correspond à votre recherche.";
+    zoneCatalogue.replaceChildren(message);
+    return;
+  }
+
+  zoneCatalogue.replaceChildren(...produits.map(creerCarte));
+}
+
+// etat et affichage du panier :
+// conserve le tableau courrant et synchronise la liste, le total et le compteur.
 let panier: LignePanier[] = [];
 
 function creerLignePanier(ligne: LignePanier): HTMLLIElement {
@@ -84,5 +123,16 @@ function afficherPanier(): void {
   zoneTotal.textContent = formatPrix(totalPanier(panier));
   compteur.textContent = String(nombreArticles(panier));
 }
+
+// evenements et demarrage :
+// reagis aux filtres/recherche puis affiche l'etat initial de la page.
+champRecherche.addEventListener("input", () => {
+  afficherCatalogue();
+});
+
+filtreCategorie.addEventListener("change", () => {
+  afficherCatalogue();
+});
+
 afficherCatalogue();
 afficherPanier();
