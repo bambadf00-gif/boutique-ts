@@ -1,7 +1,8 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
-import type { Produit } from "./types.ts";
+import type { LignePanier, Produit } from "./types.ts";
 import { formatPrix } from "./outils.ts";
+import { nombreArticles, totalPanier, retirerDuPanier } from "./panier.ts";
 
 console.log(catalogue);
 
@@ -29,7 +30,7 @@ console.log(
   filtreCategorie,
 );
 
-export function creerCarte(produit: Produit): HTMLElement {
+function creerCarte(produit: Produit): HTMLElement {
   const carte = document.createElement("article");
   carte.className = "carte";
 
@@ -55,9 +56,33 @@ export function creerCarte(produit: Produit): HTMLElement {
   return carte;
 }
 
-
 function afficherCatalogue(): void {
   zoneCatalogue.replaceChildren(...catalogue.map(creerCarte));
 }
 
-afficherCatalogue()
+let panier: LignePanier[] = [];
+
+function creerLignePanier(ligne: LignePanier): HTMLLIElement {
+  const lie = document.createElement("li");
+  const sousTotal = formatPrix(ligne.produit.prix * ligne.quantite);
+  lie.textContent = `${ligne.quantite} x ${ligne.produit.nom} : ${sousTotal} `;
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = "Retirer";
+
+  btn.addEventListener("click", () => {
+    panier = retirerDuPanier(panier, ligne.produit.id);
+    afficherPanier();
+  });
+  lie.append(btn);
+  return lie;
+}
+
+function afficherPanier(): void {
+  listePanier.replaceChildren(...panier.map(creerLignePanier));
+  zoneTotal.textContent = formatPrix(totalPanier(panier));
+  compteur.textContent = String(nombreArticles(panier));
+}
+afficherCatalogue();
+afficherPanier();
