@@ -8,6 +8,7 @@ import {
   totalPanier,
   retirerDuPanier,
   quantiteDans,
+  changerQuantite,
 } from "./panier.ts";
 console.log(catalogue);
 
@@ -119,20 +120,44 @@ let panier: LignePanier[] = [];
 function creerLignePanier(ligne: LignePanier): HTMLLIElement {
   const lie = document.createElement("li");
   const sousTotal = formatPrix(ligne.produit.prix * ligne.quantite);
-  lie.textContent = `${ligne.quantite} x ${ligne.produit.nom} : ${sousTotal} `;
 
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.textContent = "Retirer";
+  const btnMoins = document.createElement("button");
+  btnMoins.type = "button";
+  btnMoins.textContent = "-";
+  btnMoins.addEventListener("click", () => {
+    panier = changerQuantite(panier, ligne.produit.id, -1);
+    afficherPanier();
+    afficherCatalogue();
+  });
 
-  btn.addEventListener("click", () => {
+  const qte = document.createElement("span");
+  qte.textContent = ` ${ligne.quantite} `;
+
+  const btnPlus = document.createElement("button");
+  btnPlus.type = "button";
+  btnPlus.textContent = "+";
+  btnPlus.disabled = ligne.quantite >= ligne.produit.stock;
+  btnPlus.addEventListener("click", () => {
+    panier = changerQuantite(panier, ligne.produit.id, 1);
+    afficherPanier();
+    afficherCatalogue();
+  });
+
+  const texte = document.createElement("span");
+  texte.textContent = ` ${ligne.produit.nom} : ${sousTotal} `;
+
+  const btnRetirer = document.createElement("button");
+  btnRetirer.type = "button";
+  btnRetirer.textContent = "Retirer";
+  btnRetirer.addEventListener("click", () => {
     panier = retirerDuPanier(panier, ligne.produit.id);
     afficherPanier();
+    afficherCatalogue();
   });
-  lie.append(btn);
+
+  lie.append(btnMoins, qte, btnPlus, texte, btnRetirer);
   return lie;
 }
-
 function afficherPanier(): void {
   listePanier.replaceChildren(...panier.map(creerLignePanier));
   zoneTotal.textContent = formatPrix(totalPanier(panier));
@@ -160,6 +185,9 @@ btnVider.addEventListener("click", () => {
     afficherCatalogue();
   }
 });
+
+
+
 
 afficherCatalogue();
 afficherPanier();
