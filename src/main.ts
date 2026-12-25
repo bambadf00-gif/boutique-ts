@@ -1,7 +1,7 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
-import type { LignePanier, Produit } from "./types.ts";
-import { formatPrix } from "./outils.ts";
+import type { LignePanier, Produit, Tri } from "./types.ts";
+import { estTri, formatPrix, trierProduits } from "./outils.ts";
 import {
   ajouterAuPanier,
   nombreArticles,
@@ -30,6 +30,7 @@ const champRecherche = trouver<HTMLInputElement>("#recherche");
 const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
 const panierVide = trouver<HTMLParagraphElement>("#panier-vide");
 const btnVider = trouver<HTMLButtonElement>("#vider-panier");
+const selectTri = trouver<HTMLSelectElement>("#tri");
 
 console.log(
   zoneCatalogue,
@@ -39,6 +40,8 @@ console.log(
   champRecherche,
   filtreCategorie,
 );
+
+let triActuel: Tri = "aucun";
 
 // affichage du catalogue :
 // contruction des cartes produits, filtrage (categorie + recherche)
@@ -91,12 +94,14 @@ function produitsAffiches(): Produit[] {
   const categorieChoisie = filtreCategorie.value;
   const recherche = champRecherche.value.trim().toLowerCase();
 
-  return catalogue.filter((produit) => {
+  const filtres = catalogue.filter((produit) => {
     const okCategorie =
       categorieChoisie === "toutes" || produit.categorie === categorieChoisie;
     const okRecherche = produit.nom.toLowerCase().includes(recherche);
     return okCategorie && okRecherche;
   });
+
+  return trierProduits(filtres, triActuel);
 }
 
 function afficherCatalogue(): void {
@@ -158,6 +163,7 @@ function creerLignePanier(ligne: LignePanier): HTMLLIElement {
   lie.append(btnMoins, qte, btnPlus, texte, btnRetirer);
   return lie;
 }
+
 function afficherPanier(): void {
   listePanier.replaceChildren(...panier.map(creerLignePanier));
   zoneTotal.textContent = formatPrix(totalPanier(panier));
@@ -169,13 +175,21 @@ function afficherPanier(): void {
 }
 
 // evenements et demarrage :
-// reagis aux filtres/recherche puis affiche l'etat initial de la page.
+// reagis aux filtres/recherche/tri puis affiche l'etat initial de la page.
 champRecherche.addEventListener("input", () => {
   afficherCatalogue();
 });
 
 filtreCategorie.addEventListener("change", () => {
   afficherCatalogue();
+});
+
+selectTri.addEventListener("change", () => {
+  const valeur = selectTri.value;
+  if (estTri(valeur)) {
+    triActuel = valeur;
+    afficherCatalogue();
+  }
 });
 
 btnVider.addEventListener("click", () => {
@@ -185,9 +199,6 @@ btnVider.addEventListener("click", () => {
     afficherCatalogue();
   }
 });
-
-
-
 
 afficherCatalogue();
 afficherPanier();
