@@ -7,8 +7,8 @@ import {
   nombreArticles,
   totalPanier,
   retirerDuPanier,
+  quantiteDans,
 } from "./panier.ts";
-
 console.log(catalogue);
 
 // recuperation securisee des elements du dom :
@@ -53,23 +53,36 @@ function creerCarte(produit: Produit): HTMLElement {
   para.className = "prix";
   para.textContent = formatPrix(produit.prix);
 
+  const enPanier = quantiteDans(panier, produit.id);
+  const reste = produit.stock - enPanier;
+
+  const stockPara = document.createElement("p");
+  stockPara.className = "stock";
+
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.textContent = "Ajouter au panier";
 
   if (produit.stock <= 0) {
+    stockPara.textContent = "Rupture de stock";
     btn.textContent = "Épuisé";
     btn.disabled = true;
+  } else if (reste <= 0) {
+    stockPara.textContent = "Tout le stock est dans votre panier";
+    btn.textContent = "Stock atteint";
+    btn.disabled = true;
   } else {
+    stockPara.textContent =
+      reste <= 3 ? `Plus que ${reste} disponible(s)` : `En stock : ${reste}`;
+    btn.textContent = "Ajouter au panier";
+
     btn.addEventListener("click", () => {
       panier = ajouterAuPanier(panier, produit);
       afficherPanier();
+      afficherCatalogue();
     });
   }
 
-  carte.appendChild(titre);
-  carte.appendChild(para);
-  carte.appendChild(btn);
+  carte.append(titre, para, stockPara, btn);
   return carte;
 }
 
@@ -144,6 +157,7 @@ btnVider.addEventListener("click", () => {
   if (confirm("Voulez-vous vraiment vider le panier ?")) {
     panier = [];
     afficherPanier();
+    afficherCatalogue();
   }
 });
 

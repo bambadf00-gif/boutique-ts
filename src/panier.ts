@@ -1,22 +1,27 @@
-
 import type { Produit, LignePanier } from "./types";
-
 export function ajouterAuPanier(
   panier: LignePanier[],
   produit: Produit,
 ): LignePanier[] {
-  const produitSearch = panier.some((p) => p.produit.id == produit.id);
-
-  if (!produitSearch) {
-    return [...panier, { produit, quantite: 1 }];
-  } else {
-    return panier.map((p) => {
-      if (p.produit.id === produit.id) {
-        return { ...p, quantite: p.quantite + 1 };
-      }
-      return p;
-    });
+  if (produit.stock <= 0) {
+    return panier;
   }
+
+  const dejaDansPanier = quantiteDans(panier, produit.id);
+  if (dejaDansPanier >= produit.stock) {
+    return panier;
+  }
+
+  const existe = panier.some((ligne) => ligne.produit.id === produit.id);
+  if (existe) {
+    return panier.map((ligne) =>
+      ligne.produit.id === produit.id
+        ? { ...ligne, quantite: ligne.quantite + 1 }
+        : ligne,
+    );
+  }
+
+  return [...panier, { produit, quantite: 1 }];
 }
 
 export function retirerDuPanier(
@@ -31,7 +36,10 @@ export function nombreArticles(panier: LignePanier[]): number {
 }
 
 export function totalPanier(panier: LignePanier[]): number {
-  return panier.reduce((total, p) => total + (p.produit.prix * p.quantite), 0);
+  return panier.reduce((total, p) => total + p.produit.prix * p.quantite, 0);
 }
 
-
+export function quantiteDans(panier: LignePanier[], idProduit: number): number {
+  const ligne = panier.find((item) => item.produit.id === idProduit);
+  return ligne ? ligne.quantite : 0;
+}
