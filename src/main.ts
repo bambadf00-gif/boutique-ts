@@ -9,6 +9,9 @@ import {
   retirerDuPanier,
   quantiteDans,
   changerQuantite,
+  resumeCommande,
+  codeValide,
+  CODE_PROMO,
 } from "./panier.ts";
 console.log(catalogue);
 
@@ -31,6 +34,15 @@ const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
 const panierVide = trouver<HTMLParagraphElement>("#panier-vide");
 const btnVider = trouver<HTMLButtonElement>("#vider-panier");
 const selectTri = trouver<HTMLSelectElement>("#tri");
+
+const formPromo = trouver<HTMLFormElement>("#form-promo");
+const champPromo = trouver<HTMLInputElement>("#code-promo");
+const messagePromo = trouver<HTMLParagraphElement>("#message-promo");
+const zoneSousTotal = trouver<HTMLElement>("#sous-total");
+const zoneRemise = trouver<HTMLElement>("#remise");
+const zoneLivraison = trouver<HTMLElement>("#livraison");
+
+let codePromoActif = "";
 
 console.log(
   zoneCatalogue,
@@ -166,7 +178,14 @@ function creerLignePanier(ligne: LignePanier): HTMLLIElement {
 
 function afficherPanier(): void {
   listePanier.replaceChildren(...panier.map(creerLignePanier));
-  zoneTotal.textContent = formatPrix(totalPanier(panier));
+
+  const resume = resumeCommande(panier, codePromoActif);
+  zoneSousTotal.textContent = formatPrix(resume.sousTotal);
+  zoneRemise.textContent = formatPrix(resume.remise);
+  zoneLivraison.textContent =
+    resume.livraison === 0 ? "Offerte" : formatPrix(resume.livraison);
+  zoneTotal.textContent = formatPrix(resume.total);
+
   compteur.textContent = String(nombreArticles(panier));
 
   const estVide = panier.length === 0;
@@ -198,6 +217,21 @@ btnVider.addEventListener("click", () => {
     afficherPanier();
     afficherCatalogue();
   }
+});
+
+formPromo.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const saisie = champPromo.value;
+
+  if (codeValide(saisie)) {
+    codePromoActif = saisie;
+    messagePromo.textContent = `Code ${CODE_PROMO} appliqué : 10 % de remise.`;
+  } else {
+    codePromoActif = "";
+    messagePromo.textContent = "Code inconnu.";
+  }
+
+  afficherPanier();
 });
 
 afficherCatalogue();
