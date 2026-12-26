@@ -1,11 +1,17 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
 import type { LignePanier, Produit, Tri } from "./types.ts";
-import { estTri, formatPrix, trierProduits } from "./outils.ts";
+import {
+  CLE_PANIER,
+  estTri,
+  formatPrix,
+  panierVersTexte,
+  texteVersPanier,
+  trierProduits,
+} from "./outils.ts";
 import {
   ajouterAuPanier,
   nombreArticles,
-  totalPanier,
   retirerDuPanier,
   quantiteDans,
   changerQuantite,
@@ -13,10 +19,8 @@ import {
   codeValide,
   CODE_PROMO,
 } from "./panier.ts";
-console.log(catalogue);
 
-// recuperation securisee des elements du dom :
-// leve une erreur explicite si un selecteur est absnet de index.html.
+// Récupération sécurisée des éléments du DOM
 function trouver<T extends HTMLElement>(selecteur: string): T {
   const element = document.querySelector<T>(selecteur);
   if (!element) {
@@ -42,22 +46,24 @@ const zoneSousTotal = trouver<HTMLElement>("#sous-total");
 const zoneRemise = trouver<HTMLElement>("#remise");
 const zoneLivraison = trouver<HTMLElement>("#livraison");
 
+let triActuel: Tri = "aucun";
 let codePromoActif = "";
 
-console.log(
-  zoneCatalogue,
-  listePanier,
-  zoneTotal,
-  compteur,
-  champRecherche,
-  filtreCategorie,
+// Chargement du panier depuis localStorage au démarrage
+let panier: LignePanier[] = texteVersPanier(
+  localStorage.getItem(CLE_PANIER),
+  catalogue,
 );
 
-let triActuel: Tri = "aucun";
+// Helper simple pour mettre à jour le panier, sauvegarder et rafraîchir l'écran
+function mettreAJourPanier(nouveauPanier: LignePanier[]): void {
+  panier = nouveauPanier;
+  localStorage.setItem(CLE_PANIER, panierVersTexte(panier));
+  afficherPanier();
+  afficherCatalogue();
+}
 
-// affichage du catalogue :
-// contruction des cartes produits, filtrage (categorie + recherche)
-// et mise a jour de la grille dans le dom.
+// Affichage du catalogue
 function creerCarte(produit: Produit): HTMLElement {
   const carte = document.createElement("article");
   carte.className = "carte";
@@ -92,9 +98,7 @@ function creerCarte(produit: Produit): HTMLElement {
     btn.textContent = "Ajouter au panier";
 
     btn.addEventListener("click", () => {
-      panier = ajouterAuPanier(panier, produit);
-      afficherPanier();
-      afficherCatalogue();
+      mettreAJourPanier(ajouterAuPanier(panier, produit));
     });
   }
 
@@ -130,10 +134,7 @@ function afficherCatalogue(): void {
   zoneCatalogue.replaceChildren(...produits.map(creerCarte));
 }
 
-// etat et affichage du panier :
-// conserve le tableau courrant et synchronise la liste, le total et le compteur.
-let panier: LignePanier[] = [];
-
+// Affichage du panier et du résumé
 function creerLignePanier(ligne: LignePanier): HTMLLIElement {
   const lie = document.createElement("li");
   const sousTotal = formatPrix(ligne.produit.prix * ligne.quantite);
@@ -142,9 +143,7 @@ function creerLignePanier(ligne: LignePanier): HTMLLIElement {
   btnMoins.type = "button";
   btnMoins.textContent = "-";
   btnMoins.addEventListener("click", () => {
-    panier = changerQuantite(panier, ligne.produit.id, -1);
-    afficherPanier();
-    afficherCatalogue();
+    mettreAJourPanier(changerQuantite(panier, ligne.produit.id, -1));
   });
 
   const qte = document.createElement("span");
@@ -155,9 +154,7 @@ function creerLignePanier(ligne: LignePanier): HTMLLIElement {
   btnPlus.textContent = "+";
   btnPlus.disabled = ligne.quantite >= ligne.produit.stock;
   btnPlus.addEventListener("click", () => {
-    panier = changerQuantite(panier, ligne.produit.id, 1);
-    afficherPanier();
-    afficherCatalogue();
+    mettreAJourPanier(changerQuantite(panier, ligne.produit.id, 1));
   });
 
   const texte = document.createElement("span");
@@ -167,9 +164,7 @@ function creerLignePanier(ligne: LignePanier): HTMLLIElement {
   btnRetirer.type = "button";
   btnRetirer.textContent = "Retirer";
   btnRetirer.addEventListener("click", () => {
-    panier = retirerDuPanier(panier, ligne.produit.id);
-    afficherPanier();
-    afficherCatalogue();
+    mettreAJourPanier(retirerDuPanier(panier, ligne.produit.id));
   });
 
   lie.append(btnMoins, qte, btnPlus, texte, btnRetirer);
@@ -193,8 +188,7 @@ function afficherPanier(): void {
   btnVider.disabled = estVide;
 }
 
-// evenements et demarrage :
-// reagis aux filtres/recherche/tri puis affiche l'etat initial de la page.
+// Événements et démarrage
 champRecherche.addEventListener("input", () => {
   afficherCatalogue();
 });
@@ -213,9 +207,7 @@ selectTri.addEventListener("change", () => {
 
 btnVider.addEventListener("click", () => {
   if (confirm("Voulez-vous vraiment vider le panier ?")) {
-    panier = [];
-    afficherPanier();
-    afficherCatalogue();
+    mettreAJourPanier([]);
   }
 });
 
