@@ -35,3 +35,16 @@ boutique-ts/
 │   └── style.css
 └── package.json
 ```
+
+## Partie 2
+
+Nouveautés ajoutées dans cette partie :
+- Message « Votre panier est vide. » et bouton « Vider le panier » avec confirmation.
+- Respect du stock (garde dans `ajouterAuPanier`, affichage du stock restant, désactivation des boutons quand le stock est atteint).
+- Boutons `+` et `-` dans chaque ligne du panier (suppression automatique si la quantité atteint 0).
+- Tri du catalogue (`aucun`, `prix-croissant`, `prix-decroissant`, `nom`) combiné avec la recherche et la catégorie (`toSorted` + garde de type `estTri`).
+- Résumé de commande : sous-total, remise, livraison (2 000 F CFA, offerte dès 30 000 F CFA après remise, 0 F CFA si panier vide) et total.
+- Persistance du panier dans `localStorage` (`boutique-panier`) avec validation stricte à la relecture.
+
+### Code promo de test
+- `TERANGA10` (10 % de remise sur le sous-total, accepté en minuscules et avec espaces).
